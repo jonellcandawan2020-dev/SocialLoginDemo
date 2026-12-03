@@ -2,8 +2,7 @@ package com.example.sociallogindemo;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -40,9 +39,57 @@ public class MainActivity extends Activity {
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
         t.setIncludeFontPadding(true);
-        if (bold) t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        else t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
         return t;
+    }
+
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
+
+    // Draw the Facebook mark as artwork instead of relying on a clipped text glyph.
+    private class FacebookMark extends View {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        FacebookMark() { super(MainActivity.this); }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            float cx = getWidth()/2f, cy = getHeight()/2f, r = dp(32);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(blue);
+            c.drawCircle(cx, cy, r, p);
+            p.setColor(Color.WHITE);
+            p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            p.setTextSize(dp(79));
+            p.setTextAlign(Paint.Align.CENTER);
+            Paint.FontMetrics fm = p.getFontMetrics();
+            float baseline = cy - (fm.ascent + fm.descent)/2f + dp(10);
+            c.drawText("f", cx, baseline, p);
+        }
+    }
+
+    // Draw the Meta infinity mark and wordmark independently so neither can be clipped.
+    private class MetaMark extends View {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        MetaMark() { super(MainActivity.this); }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            float d = getResources().getDisplayMetrics().density;
+            float h = getHeight(), left = (getWidth() - dp(112))/2f;
+            p.setColor(Color.rgb(230,235,240));
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(3.2f));
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            Path infinity = new Path();
+            infinity.moveTo(left + dp(20), h/2f);
+            infinity.cubicTo(left + dp(8), h/2f - dp(15), left + dp(1), h/2f - dp(2), left + dp(9), h/2f + dp(8));
+            infinity.cubicTo(left + dp(17), h/2f + dp(18), left + dp(26), h/2f - dp(16), left + dp(34), h/2f - dp(7));
+            infinity.cubicTo(left + dp(43), h/2f + dp(4), left + dp(33), h/2f + dp(17), left + dp(25), h/2f + dp(8));
+            c.drawPath(infinity, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            p.setTextSize(dp(21));
+            p.setTextAlign(Paint.Align.LEFT);
+            c.drawText("Meta", left + dp(47), h/2f - (p.ascent()+p.descent())/2f, p);
+        }
     }
 
     private void addSpace(LinearLayout parent, float weight) {
@@ -56,8 +103,8 @@ public class MainActivity extends Activity {
         e.setTextColor(Color.WHITE);
         e.setHintTextColor(Color.rgb(139,151,160));
         e.setHint(hint);
-        e.setPadding(17, 0, 17, 0);
-        e.setBackground(shape(Color.rgb(25,43,51), 20, Color.rgb(69,91,104), 2));
+        e.setPadding(dp(17), 0, dp(17), 0);
+        e.setBackground(shape(Color.rgb(25,43,51), dp(20), Color.rgb(69,91,104), dp(2)));
         e.setInputType(isPassword ? 129 : 33);
         return e;
     }
@@ -73,39 +120,34 @@ public class MainActivity extends Activity {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setGravity(Gravity.CENTER_HORIZONTAL);
-        page.setPadding(16, 0, 16, 18);
+        page.setPadding(dp(16), 0, dp(16), dp(18));
         scroll.addView(page, new ScrollView.LayoutParams(-1, -1));
 
-        // Weighted spaces keep the composition aligned to the full screen height.
         addSpace(page, 1.45f);
 
-        TextView logo = label("f", 58, Color.WHITE, true);
-        logo.setGravity(Gravity.CENTER);
-        logo.setIncludeFontPadding(true);
-        logo.setPadding(0, 2, 0, 0);
-        logo.setBackground(shape(blue, 100, 0, 0));
-        page.addView(logo, new LinearLayout.LayoutParams(64, 64));
+        FacebookMark facebook = new FacebookMark();
+        page.addView(facebook, new LinearLayout.LayoutParams(dp(72), dp(72)));
 
         addSpace(page, 1.0f);
 
         EditText email = field("Mobile number or email address", false);
-        page.addView(email, new LinearLayout.LayoutParams(-1, 60));
+        page.addView(email, new LinearLayout.LayoutParams(-1, dp(60)));
 
-        LinearLayout.LayoutParams fieldGap = new LinearLayout.LayoutParams(-1, 60);
-        fieldGap.topMargin = 13;
+        LinearLayout.LayoutParams fieldGap = new LinearLayout.LayoutParams(-1, dp(60));
+        fieldGap.topMargin = dp(13);
         EditText password = field("Password", true);
         page.addView(password, fieldGap);
 
-        LinearLayout.LayoutParams loginGap = new LinearLayout.LayoutParams(-1, 54);
-        loginGap.topMargin = 13;
+        LinearLayout.LayoutParams loginGap = new LinearLayout.LayoutParams(-1, dp(54));
+        loginGap.topMargin = dp(13);
         TextView login = label("Log In", 17, Color.WHITE, false);
-        login.setBackground(shape(blue, 40, 0, 0));
+        login.setBackground(shape(blue, dp(40), 0, 0));
         page.addView(login, loginGap);
         login.setOnClickListener(v ->
                 Toast.makeText(this, "Demo screen only — Facebook sign-in is not available.", Toast.LENGTH_SHORT).show());
 
-        LinearLayout.LayoutParams forgotGap = new LinearLayout.LayoutParams(-1, 42);
-        forgotGap.topMargin = 8;
+        LinearLayout.LayoutParams forgotGap = new LinearLayout.LayoutParams(-1, dp(42));
+        forgotGap.topMargin = dp(8);
         TextView forgot = label("Forgotten Password?", 15, Color.WHITE, true);
         page.addView(forgot, forgotGap);
         forgot.setOnClickListener(v ->
@@ -114,15 +156,15 @@ public class MainActivity extends Activity {
         addSpace(page, 1.0f);
 
         TextView create = label("Create new account", 17, blue, false);
-        create.setBackground(shape(Color.TRANSPARENT, 40, blue, 2));
-        page.addView(create, new LinearLayout.LayoutParams(-1, 48));
+        create.setBackground(shape(Color.TRANSPARENT, dp(40), blue, dp(2)));
+        page.addView(create, new LinearLayout.LayoutParams(-1, dp(48)));
         create.setOnClickListener(v ->
                 Toast.makeText(this, "Demo screen only.", Toast.LENGTH_SHORT).show());
 
         addSpace(page, 0.20f);
 
-        TextView meta = label("∞ Meta", 21, Color.rgb(230,235,240), true);
-        page.addView(meta, new LinearLayout.LayoutParams(-1, 36));
+        MetaMark meta = new MetaMark();
+        page.addView(meta, new LinearLayout.LayoutParams(dp(132), dp(40)));
 
         addSpace(page, 0.20f);
         setContentView(scroll);
